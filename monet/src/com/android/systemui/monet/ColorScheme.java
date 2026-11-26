@@ -71,21 +71,43 @@ public class ColorScheme {
     private final TonalPalette mError;
     private final List<Hct> mProposedSeedHcts;
     private final double mContrast;
+    private final PureColorPaletteSpec mPureColorPaletteSpec;
 
 
     public ColorScheme(@ColorInt int seed, boolean isDark, @ThemeStyle.Type int style,
             double contrastLevel, SpecVersion specVersion, Platform platform) {
-        this(List.of(seed), isDark, style, contrastLevel, specVersion, platform);
+        this(List.of(seed), isDark, style, contrastLevel, specVersion, platform, null);
+    }
+
+    public ColorScheme(@ColorInt int seed, boolean isDark, @ThemeStyle.Type int style,
+            double contrastLevel, PureColorPaletteSpec pureColorPaletteSpec) {
+        this(List.of(seed), isDark, style, contrastLevel, SpecVersion.SPEC_2026,
+                DynamicScheme.DEFAULT_PLATFORM, pureColorPaletteSpec);
+    }
+
+    public ColorScheme(@ColorInt int seed, boolean isDark, @ThemeStyle.Type int style,
+            double contrastLevel, SpecVersion specVersion, Platform platform,
+            PureColorPaletteSpec pureColorPaletteSpec) {
+        this(List.of(seed), isDark, style, contrastLevel, specVersion, platform,
+                pureColorPaletteSpec);
     }
 
     public ColorScheme(@NonNull @Size(min = 1) List<Integer> seeds, boolean isDark,
             @ThemeStyle.Type int style,
             double contrastLevel, SpecVersion specVersion, Platform platform) {
+        this(seeds, isDark, style, contrastLevel, specVersion, platform, null);
+    }
+
+    public ColorScheme(@NonNull @Size(min = 1) List<Integer> seeds, boolean isDark,
+            @ThemeStyle.Type int style,
+            double contrastLevel, SpecVersion specVersion, Platform platform,
+            PureColorPaletteSpec pureColorPaletteSpec) {
 
         this.mSeeds = seeds;
         this.mIsDark = isDark;
         this.mStyle = style;
         this.mContrast = contrastLevel;
+        this.mPureColorPaletteSpec = pureColorPaletteSpec;
 
         mProposedSeedHcts = seeds.stream().map(Hct::fromInt).toList();
 
@@ -103,8 +125,7 @@ public class ColorScheme {
 
         mMaterialScheme = switch (style) {
             case ThemeStyle.SPRITZ -> new SchemeNeutral(seedHcts, isDark, contrastLevel,
-                    specVersion,
-                    platform);
+                    specVersion, platform);
             case ThemeStyle.TONAL_SPOT -> new SchemeTonalSpot(seedHcts, isDark, contrastLevel,
                     specVersion, platform);
             case ThemeStyle.VIBRANT -> new SchemeVibrant(seedHcts, isDark, contrastLevel,
@@ -121,7 +142,10 @@ public class ColorScheme {
                     specVersion, platform);
             case ThemeStyle.CMF -> new SchemeCmf(seedHcts, isDark, contrastLevel,
                     specVersion, platform);
-
+            case ThemeStyle.PURE_COLOR -> new SchemePureColor(
+                    pureColorPaletteSpec != null ? pureColorPaletteSpec
+                            : PureColorPaletteSpec.fromSeed(mSeeds.getFirst()),
+                    isDark, contrastLevel, specVersion, platform);
 
             // SystemUI Schemes
             case ThemeStyle.CLOCK -> new SchemeClock(seedHcts.getFirst(), isDark, contrastLevel);
@@ -130,10 +154,34 @@ public class ColorScheme {
             default -> throw new IllegalArgumentException("Unknown style: " + style);
         };
 
-        mAccent1 = new TonalPalette(mMaterialScheme.primaryPalette);
+        TonalPalette accent1 = new TonalPalette(mMaterialScheme.primaryPalette);
+        TonalPalette accent3 = new TonalPalette(mMaterialScheme.tertiaryPalette);
+        if (style == ThemeStyle.PURE_COLOR
+                && mMaterialScheme instanceof SchemePureColor pureColorScheme) {
+            PureColorPaletteSpec pureSpec = pureColorScheme.getPureColorSpec();
+            Map<Integer, Integer> purePins =
+                    (pureColorScheme.isColorPureHere() || pureColorScheme.pureColorAccentDerivedHere())
+                    ? Map.of(pureColorScheme.pureColorAnchorShade("primary"),
+                            pureColorScheme.pureColorAccentArgb())
+                    : Map.of();
+            Map<Integer, Integer> purePinsTertiary = Map.of(
+                    pureColorScheme.pureColorAnchorShade("tertiary"),
+                    pureSpec.pureColorTertiarySeedArgb);
+            accent1 = new TonalPalette(mMaterialScheme.primaryPalette, purePins);
+            accent3 = new TonalPalette(mMaterialScheme.tertiaryPalette, purePinsTertiary);
+        }
+        mAccent1 = accent1;
         mAccent2 = new TonalPalette(mMaterialScheme.secondaryPalette);
-        mAccent3 = new TonalPalette(mMaterialScheme.tertiaryPalette);
-        mNeutral1 = new TonalPalette(mMaterialScheme.neutralPalette);
+        mAccent3 = accent3;
+        TonalPalette neutral1 = new TonalPalette(mMaterialScheme.neutralPalette);
+        if (style == ThemeStyle.PURE_COLOR
+                && mMaterialScheme instanceof SchemePureColor pureColorScheme
+                && pureColorScheme.hasPinnedNeutralBackground()) {
+            neutral1 = new TonalPalette(mMaterialScheme.neutralPalette, Map.of(
+                    pureColorScheme.pureColorAnchorShade("background"),
+                    pureColorScheme.getPureColorSpec().pureColorNeutralAnchorArgb));
+        }
+        mNeutral1 = neutral1;
         mNeutral2 = new TonalPalette(mMaterialScheme.neutralVariantPalette);
         mError = new TonalPalette(mMaterialScheme.errorPalette);
     }
@@ -217,6 +265,10 @@ public class ColorScheme {
 
     public TonalPalette getError() {
         return mError;
+    }
+
+    public PureColorPaletteSpec getPureColorPaletteSpec() {
+        return mPureColorPaletteSpec;
     }
 
     @Override
