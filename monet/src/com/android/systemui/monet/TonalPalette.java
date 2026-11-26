@@ -17,12 +17,14 @@
 package com.android.systemui.monet;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 public class TonalPalette {
     private final com.google.ux.material.libmonet.palettes.TonalPalette mMaterialTonalPalette;
+    private final Map<Integer, Integer> mPinnedShades;
     /**
      * @deprecated Do not use. For color system only
      */
@@ -31,6 +33,13 @@ public class TonalPalette {
     public final Map<Integer, Integer> allShadesMapped;
 
     TonalPalette(com.google.ux.material.libmonet.palettes.TonalPalette materialTonalPalette) {
+        this(materialTonalPalette, null);
+    }
+
+    TonalPalette(com.google.ux.material.libmonet.palettes.TonalPalette materialTonalPalette,
+            Map<Integer, Integer> pinnedShades) {
+        // Asignar ANTES de allShades: el constructor llama a getAtTone() de forma virtual.
+        mPinnedShades = pinnedShades == null ? new HashMap<>() : pinnedShades;
         this.mMaterialTonalPalette = materialTonalPalette;
         this.allShades = SHADE_KEYS.stream().map(key -> getAtTone(key.floatValue())).collect(
                 Collectors.toList());
@@ -44,6 +53,10 @@ public class TonalPalette {
      * @return Int representing color at new shade / tone
      */
     public int getAtTone(float shade) {
+        Integer pinned = mPinnedShades.get((int) shade);
+        if (pinned != null) {
+            return pinned;
+        }
         return mMaterialTonalPalette.tone((int) ((1000.0f - shade) / 10f));
     }
 
