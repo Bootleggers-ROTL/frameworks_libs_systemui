@@ -152,4 +152,29 @@ public class DynamicColors {
                 })
                 .collect(Collectors.toList());
     }
+
+    /* Get the pinned roles for PURE_COLOR and UI_STYLES */
+    public static List<Pair<String, DynamicColor>> getPureColorPinnedRolesMapped() {
+        List<Pair<String, DynamicColor>> list = new ArrayList<>();
+        for (String role : Arrays.asList("primary", "secondary", "tertiary")) {
+            list.add(new Pair<>(role, pureColorRoleFor(role)));
+        }
+        // list of shades that are being used normally by apps
+        list.add(new Pair<>("accent1_600", pureColorRoleFor("primary")));
+        list.add(new Pair<>("accent2_600", pureColorRoleFor("secondary")));
+        list.add(new Pair<>("accent3_600", pureColorRoleFor("tertiary")));
+        list.add(new Pair<>("on_primary", pureColorRoleFor("onPrimary")));
+        // background is using MD3 Expressive colors, map to those
+        list.add(new Pair<>("background", pureColorRoleFor("background")));
+        return list;
+    }
+
+    private static DynamicColor pureColorRoleFor(String role) {
+        return new DynamicColor(
+                role,
+                (s) -> ((SchemePureColor) s).paletteFor(role),
+                (s) -> ((SchemePureColor) s).anchorToneFor(role),
+                /*isBackground*/ false,
+                null, null, null, null);
+    }
 }
