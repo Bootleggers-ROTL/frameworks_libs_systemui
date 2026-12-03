@@ -164,9 +164,10 @@ public class ColorScheme {
                     ? Map.of(pureColorScheme.pureColorAnchorShade("primary"),
                             pureColorScheme.pureColorAccentArgb())
                     : Map.of();
-            Map<Integer, Integer> purePinsTertiary = Map.of(
-                    pureColorScheme.pureColorAnchorShade("tertiary"),
-                    pureSpec.pureColorTertiarySeedArgb);
+            Map<Integer, Integer> purePinsTertiary = pureColorScheme.isTertiaryColorPureHere()
+                    ? Map.of(pureColorScheme.pureColorAnchorShade("tertiary"),
+                            pureSpec.pureColorTertiarySeedArgb)
+                    : Map.of();
             accent1 = new TonalPalette(mMaterialScheme.primaryPalette, purePins);
             accent3 = new TonalPalette(mMaterialScheme.tertiaryPalette, purePinsTertiary);
         }

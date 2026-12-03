@@ -155,6 +155,14 @@ public class DynamicColors {
 
     /* Get the pinned roles for PURE_COLOR and UI_STYLES */
     public static List<Pair<String, DynamicColor>> getPureColorPinnedRolesMapped() {
+        return getPureColorPinnedRolesMapped(false);
+    }
+
+    /**
+     * Set the pinned color roles for UI_STYLES and for PURE_COLOR
+     */
+    public static List<Pair<String, DynamicColor>> getPureColorPinnedRolesMapped(
+            boolean includeUIStyleSurfaces) {
         List<Pair<String, DynamicColor>> list = new ArrayList<>();
         for (String role : Arrays.asList("primary", "secondary", "tertiary")) {
             list.add(new Pair<>(role, pureColorRoleFor(role)));
@@ -166,6 +174,22 @@ public class DynamicColors {
         list.add(new Pair<>("on_primary", pureColorRoleFor("onPrimary")));
         // background is using MD3 Expressive colors, map to those
         list.add(new Pair<>("background", pureColorRoleFor("background")));
+        if (includeUIStyleSurfaces) {
+            for (String role : SchemePureColor.UI_STYLE_SURFACE_ROLES) {
+                list.add(new Pair<>(role, pureColorSurfaceRoleFor(role)));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * Get the UI_STYLE surface roles only.
+     */
+    public static List<Pair<String, DynamicColor>> getUIStyleSurfaceRolesMapped() {
+        List<Pair<String, DynamicColor>> list = new ArrayList<>();
+        for (String role : SchemePureColor.UI_STYLE_SURFACE_ROLES) {
+            list.add(new Pair<>(role, pureColorSurfaceRoleFor(role)));
+        }
         return list;
     }
 
@@ -175,6 +199,15 @@ public class DynamicColors {
                 (s) -> ((SchemePureColor) s).paletteFor(role),
                 (s) -> ((SchemePureColor) s).anchorToneFor(role),
                 /*isBackground*/ false,
+                null, null, null, null);
+    }
+
+    private static DynamicColor pureColorSurfaceRoleFor(String role) {
+        return new DynamicColor(
+                role,
+                (s) -> ((SchemePureColor) s).surfacePaletteFor(role),
+                (s) -> ((SchemePureColor) s).surfaceToneFor(role),
+                /*isBackground*/ true,
                 null, null, null, null);
     }
 }
