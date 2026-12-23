@@ -198,7 +198,7 @@ public class SchemePureColor extends DynamicScheme {
             case "secondary" -> pureColorAccentDerivedHere()
                     ? pureColorAccentTone()
                     : mPureColorSpec.pureColorAccentAnchorTone;
-            case "onPrimary" -> 10.0;
+            case "onPrimary" -> anchorToneFor("primary") < 60.0 ? 100.0 : 10.0;
             case "tertiary" -> isTertiaryColorPureHere()
                     ? mPureColorSpec.pureColorTertiaryAnchorTone
                     : (isDark ? 80.0 : 40.0);
